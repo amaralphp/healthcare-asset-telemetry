@@ -1,0 +1,86 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: healthcare-asset-telemetry
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://admin:admin123@localhost:27017/healthcare_telemetry?authSource=admin}
+      auto-index-creation: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:29092}
+    properties:
+      schema:
+        registry:
+          url: ${KAFKA_SCHEMA_REGISTRY_URL:http://localhost:8081}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.type.mapping: >
+          raw-metric:com.healthcaretelemetry.infrastructure.adapter.kafka.MetricEvent,
+          device-event:com.healthcaretelemetry.infrastructure.adapter.kafka.DeviceEvent
+      acks: all
+      retries: 3
+      compression-type: snappy
+    consumer:
+      group-id: telemetry-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*"
+        spring.json.type.mapping: >
+          enriched-metric:com.healthcaretelemetry.infrastructure.adapter.kafka.EnrichedMetricEvent,
+          alert:com.healthcaretelemetry.infrastructure.adapter.kafka.AlertEvent
+    streams:
+      application-id: telemetry-streams
+      bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:29092}
+      properties:
+        default.key.serde: org.apache.kafka.common.serialization.Serdes$StringSerde
+        default.value.serde: org.springframework.kafka.support.serializer.JsonSerde
+        spring.json.trusted.packages: "*"
+        spring.json.type.mapping: >
+          raw-metric:com.healthcaretelemetry.infrastructure.adapter.kafka.MetricEvent,
+          aggregated-metric:com.healthcaretelemetry.infrastructure.adapter.kafka.AggregatedMetricEvent,
+          alert:com.healthcaretelemetry.infrastructure.adapter.kafka.AlertEvent
+        commit.interval.ms: 1000
+        cache.max.bytes.buffering: 10485760
+        topology.optimization: all
+      state-dir: /tmp/kafka-streams
+
+topic:
+  raw-metrics: raw-metrics
+  aggregated-metrics: aggregated-metrics
+  alerts: alerts
+  device-events: device-events
+  enriched-metrics: enriched-metrics
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    export:
+      defaults:
+        enabled: true
+
+logging:
+  level:
+    com.healthcaretelemetry: ${LOGGING_LEVEL_COM_HEALTHCARETELEMETRY:INFO}
+    org.apache.kafka.streams: WARN
+    org.springframework.data.mongodb: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
