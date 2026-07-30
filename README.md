@@ -1,8 +1,50 @@
 # Healthcare Asset Telemetry
 
-Real-time asset telemetry processing system for healthcare environments using Kafka Streams, MongoDB, and Clean Architecture with CQRS.
+![Java 21](https://img.shields.io/badge/Java-21-orange?logo=openjdk)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.5-brightgreen?logo=spring)
+![Kafka Streams](https://img.shields.io/badge/Kafka%20Streams-3.6-blue?logo=apachekafka)
+![MongoDB](https://img.shields.io/badge/MongoDB-7.0-green?logo=mongodb)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker)
+![JaCoCo](https://img.shields.io/badge/Cobertura-80%25-yellowgreen)
 
-## Architecture
+**Sistema de telemetria de ativos hospitalares em tempo real.** Processa métricas de dispositivos médicos usando Kafka Streams para agregação contínua, avaliação de alertas e enriquecimento de dados — tudo com Clean Architecture e padrão CQRS.
+
+---
+
+## Sumário
+
+- [Visão Geral](#visão-geral)
+- [Arquitetura](#arquitetura)
+- [Funcionalidades](#funcionalidades)
+- [Stack Tecnológica](#stack-tecnológica)
+- [Pré-requisitos](#pré-requisitos)
+- [Início Rápido](#início-rápido)
+- [Endpoints da API](#endpoints-da-api)
+- [Tópicos Kafka](#tópicos-kafka)
+- [Estrutura do Projeto](#estrutura-do-projeto)
+- [Testes](#testes)
+- [Monitoramento](#monitoramento)
+- [Variáveis de Ambiente](#variáveis-de-ambiente)
+- [Contribuição](#contribuição)
+- [Licença](#licença)
+
+---
+
+## Visão Geral
+
+Em ambientes hospitalares, dispositivos médicos geram milhares de leituras por minuto — frequência cardíaca, pressão arterial, temperatura, saturação de O₂. Este sistema consome esses dados em tempo real via Kafka, aplica transformações com Kafka Streams (agregação em janelas, detecção de anormalidades, geração de alertas) e disponibiliza métricas enriquecidas via API REST com separação CQRS.
+
+### Casos de Uso
+
+- Monitoramento contínuo de sinais vitais de pacientes
+- Detecção precoce de deterioração clínica
+- Dashboards em tempo real para UTIs e enfermarias
+- Auditoria de eventos de dispositivos médicos
+- Alertas automatizados para equipe de plantão
+
+---
+
+## Arquitetura
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
@@ -12,7 +54,7 @@ Real-time asset telemetry processing system for healthcare environments using Ka
 │  ┌──────────────────────┐   ┌──────────────────────────────┐  │
 │  │    Command Side      │   │        Query Side             │  │
 │  │  (RegisterDevice,   │   │  (GetMetrics, GetAlerts,     │  │
-│  │   RecordMetric)     │   │   GetDashboard)               │  │
+│   │   RecordMetric)     │   │   GetDashboard)               │  │
 │  └──────────┬───────────┘   └─────────────┬────────────────┘  │
 ├──────────────┼──────────────────────────────┼────────────────┤
 │  ┌───────────┴───────────┐  ┌───────────────┴─────────────┐  │
@@ -25,68 +67,208 @@ Real-time asset telemetry processing system for healthcare environments using Ka
 └──────────────────────────────────────────────────────────────┘
 ```
 
-## Tech Stack
+### Fluxo de Dados
 
-- **Java 21** with records, sealed classes, pattern matching
-- **Spring Boot 3.3.5**
-- **Kafka Streams** for real-time metric aggregation and alert evaluation
-- **MongoDB 7.0** for persistence (write/read models)
-- **CQRS** pattern separating command and query responsibilities
-- **Clean Architecture** with domain/application/infrastructure layers
-- **Testcontainers** for integration testing
-- **JaCoCo** with 80% instruction coverage
+1. Dispositivos enviam leituras → `POST /api/metrics`
+2. Comandos são persistidos no Kafka (`raw-metrics`)
+3. Kafka Streams processa: agrega em janelas de 1min/5min/15min
+4. Regras de alerta avaliam cada agregação
+5. Métricas enriquecidas publicadas em `enriched-metrics`
+6. Lado Query lê do MongoDB (read models atualizados via projeções)
 
-## Prerequisites
+---
 
-- JDK 21+
-- Docker & Docker Compose
-- Maven 3.9+
+## Funcionalidades
 
-## Quick Start
+- **Processamento em Tempo Real** — Kafka Streams com agregação por janela deslizante
+- **CQRS** — Separação total entre comandos (escrita) e consultas (leitura)
+- **Alertas Inteligentes** — Avaliação contínua de regras por severidade (CRITICAL, WARNING, INFO)
+- **Dashboards Customizáveis** — Agrupe dispositivos e métricas por unidade, leito ou tipo
+- **Histórico de Métricas** — Consulta com filtros por dispositivo, tipo, período
+- **Arquitetura Limpa** — Domínio isolado, infraestrutura plugável
+- **Testcontainers** — Testes de integração com MongoDB e Kafka reais
+- **Alta Cobertura** — 80%+ de cobertura de instruções com JaCoCo
+
+---
+
+## Stack Tecnológica
+
+| Tecnologia | Versão | Propósito |
+|------------|--------|-----------|
+| Java | 21 | Records, Sealed Classes, Pattern Matching, Virtual Threads |
+| Spring Boot | 3.3.5 | Web, Actuator, Validation |
+| Apache Kafka | 3.6 | Barramento de eventos |
+| Kafka Streams | 3.6 | Aggregação e processamento em tempo real |
+| MongoDB | 7.0 | Persistência de write/read models |
+| Testcontainers | 1.19.8 | Testes de integração |
+| JaCoCo | 0.8.11 | Cobertura de código |
+| Maven | 3.9+ | Build e dependências |
+| Docker | Compose V2 | Infraestrutura local |
+
+---
+
+## Pré-requisitos
+
+- **JDK 21+** — [Download](https://openjdk.org/projects/jdk/21/)
+- **Docker & Docker Compose** — Para MongoDB, Zookeeper e Kafka
+- **Maven 3.9+** — Gerenciamento de dependências
+
+---
+
+## Início Rápido
 
 ```bash
-# Start infrastructure
+# 1. Clone o repositório
+git clone https://github.com/amaralphp/healthcare-asset-telemetry.git
+cd healthcare-asset-telemetry
+
+# 2. Inicie a infraestrutura
 docker compose up -d mongo zookeeper kafka
 
-# Build and run
+# 3. Build e execute
 mvn clean package -DskipTests
 java -jar target/healthcare-asset-telemetry-1.0.0.jar
 
-# Or run all services
-docker compose up -d
+# Ou tudo de uma vez com Docker
+docker compose up --build
 ```
 
-## API Endpoints
+### Verifique se está funcionando
 
-### Devices
-- `POST /api/devices` - Register a new device
-- `PUT /api/devices/{id}` - Update device
-- `GET /api/devices/{id}` - Get device by ID
-- `GET /api/devices` - List all devices
+```bash
+curl http://localhost:8080/actuator/health
+# {"status":"UP"}
+```
 
-### Metrics
-- `POST /api/metrics` - Record a metric reading
-- `GET /api/metrics?deviceId=X&type=HEART_RATE&from=ISO&to=ISO` - Query metrics
+---
 
-### Alerts
-- `GET /api/alerts?deviceId=X&severity=CRITICAL` - Get alerts
-- `PUT /api/alerts/{id}/acknowledge` - Acknowledge an alert
+## Endpoints da API
+
+### Dispositivos
+
+| Método | Rota | Descrição |
+|--------|------|-----------|
+| `POST` | `/api/devices` | Registrar novo dispositivo médico |
+| `PUT` | `/api/devices/{id}` | Atualizar cadastro do dispositivo |
+| `GET` | `/api/devices/{id}` | Obter dispositivo por ID |
+| `GET` | `/api/devices` | Listar todos os dispositivos |
+
+### Métricas
+
+| Método | Rota | Descrição |
+|--------|------|-----------|
+| `POST` | `/api/metrics` | Registrar leitura de métrica |
+| `GET` | `/api/metrics?deviceId=X&type=HEART_RATE&from=ISO&to=ISO` | Consultar métricas |
+
+### Alertas
+
+| Método | Rota | Descrição |
+|--------|------|-----------|
+| `GET` | `/api/alerts?deviceId=X&severity=CRITICAL` | Obter alertas |
+| `PUT` | `/api/alerts/{id}/acknowledge` | Reconhecer alerta |
 
 ### Dashboards
-- `POST /api/dashboards` - Create a dashboard
-- `GET /api/dashboards/{id}` - Get dashboard by ID
-- `GET /api/dashboards` - List all dashboards
 
-## Kafka Topics
+| Método | Rota | Descrição |
+|--------|------|-----------|
+| `POST` | `/api/dashboards` | Criar dashboard |
+| `GET` | `/api/dashboards/{id}` | Obter dashboard por ID |
+| `GET` | `/api/dashboards` | Listar todos os dashboards |
 
-- `raw-metrics` - Incoming raw metric events
-- `aggregated-metrics` - Windowed aggregations
-- `alerts` - Generated alert events
-- `device-events` - Device lifecycle events
-- `enriched-metrics` - Fully processed metrics
+---
 
-## Health Check
+## Tópicos Kafka
+
+| Tópico | Descrição |
+|--------|-----------|
+| `raw-metrics` | Leituras brutas recebidas dos dispositivos |
+| `aggregated-metrics` | Métricas agregadas por janela de tempo |
+| `alerts` | Alertas gerados pelo Kafka Streams |
+| `device-events` | Eventos do ciclo de vida do dispositivo |
+| `enriched-metrics` | Métricas finais enriquecidas e processadas |
+
+---
+
+## Estrutura do Projeto
 
 ```
-GET /actuator/health
+src/main/java/com/healthcare/
+├── domain/
+│   ├── entity/              # Entidades do domínio
+│   │   ├── Device.java
+│   │   ├── Metric.java
+│   │   ├── Alert.java
+│   │   └── Dashboard.java
+│   └── service/             # Serviços de domínio
+│       ├── AlertEvaluator.java
+│       └── MetricAggregator.java
+├── application/
+│   ├── port/
+│   │   ├── input/           # Ports de entrada (use cases)
+│   │   │   ├── RegisterDeviceUseCase.java
+│   │   │   ├── RecordMetricUseCase.java
+│   │   │   └── GetMetricsUseCase.java
+│   │   └── output/          # Ports de saída (repositories)
+│   │       ├── DeviceRepository.java
+│   │       ├── MetricRepository.java
+│   │       └── AlertRepository.java
+│   └── usecase/             # Implementação dos casos de uso
+├── infrastructure/
+│   ├── adapter/
+│   │   ├── rest/            # Controllers REST
+│   │   ├── kafka/           # Producers, Consumers, Streams
+│   │   └── persistence/     # Implementações MongoDB
+│   └── config/              # Beans e configurações
+└── shared/                  # DTOs, enums, utils
 ```
+
+---
+
+## Testes
+
+```bash
+# Todos os testes
+mvn test
+
+# Com cobertura JaCoCo
+mvn verify
+
+# Relatório de cobertura
+open target/site/jacoco/index.html
+```
+
+---
+
+## Monitoramento
+
+| Endpoint | Descrição |
+|----------|-----------|
+| `GET /actuator/health` | Health check (MongoDB, Kafka) |
+| `GET /actuator/info` | Informações da aplicação |
+| `GET /actuator/metrics` | Métricas de performance |
+
+---
+
+## Variáveis de Ambiente
+
+| Variável | Default | Descrição |
+|----------|---------|-----------|
+| `SPRING_DATA_MONGODB_URI` | `mongodb://localhost:27017/telemetry` | Conexão MongoDB |
+| `SPRING_KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` | Broker Kafka |
+| `SERVER_PORT` | `8080` | Porta HTTP |
+
+---
+
+## Contribuição
+
+1. Fork o projeto
+2. Crie sua branch (`git checkout -b feature/nova-funcionalidade`)
+3. Commit suas mudanças (`git commit -m 'Adiciona nova funcionalidade'`)
+4. Push para a branch (`git push origin feature/nova-funcionalidade`)
+5. Abra um Pull Request
+
+---
+
+## Licença
+
+MIT
