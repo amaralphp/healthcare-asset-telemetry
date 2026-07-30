@@ -6,6 +6,9 @@
 ![MongoDB](https://img.shields.io/badge/MongoDB-7.0-green?logo=mongodb)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker)
 ![JaCoCo](https://img.shields.io/badge/Cobertura-80%25-yellowgreen)
+![Micrometer](https://img.shields.io/badge/Micrometer-1.13-brightgreen)
+![Prometheus](https://img.shields.io/badge/Prometheus-2.53-E6522C)
+![OpenTelemetry](https://img.shields.io/badge/OpenTelemetry-1.37-4A154B?logo=opentelemetry)
 
 **Sistema de telemetria de ativos hospitalares em tempo real.** Processa métricas de dispositivos médicos usando Kafka Streams para agregação contínua, avaliação de alertas e enriquecimento de dados — tudo com Clean Architecture e padrão CQRS.
 
@@ -104,6 +107,10 @@ Em ambientes hospitalares, dispositivos médicos geram milhares de leituras por 
 | JaCoCo | 0.8.11 | Cobertura de código |
 | Maven | 3.9+ | Build e dependências |
 | Docker | Compose V2 | Infraestrutura local |
+| Prometheus | 2.53 | Métricas e monitoramento |
+| OpenTelemetry | 1.37 | Distributed tracing |
+| Zipkin | 3.4 | Trace visualization |
+| Jaeger | 1.60 | Trace visualization (OTLP) |
 
 ---
 
@@ -245,7 +252,8 @@ open target/site/jacoco/index.html
 |----------|-----------|
 | `GET /actuator/health` | Health check (MongoDB, Kafka) |
 | `GET /actuator/info` | Informações da aplicação |
-| `GET /actuator/metrics` | Métricas de performance |
+| `GET /actuator/metrics` | Métricas Micrometer |
+| `GET /actuator/prometheus` | Métricas no formato Prometheus |
 
 ---
 

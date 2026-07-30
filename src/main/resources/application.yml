@@ -69,13 +69,16 @@ management:
         include: health,info,metrics,prometheus
   endpoint:
     health:
-      show-details: when-authorized
+      show-details: always
   metrics:
     tags:
       application: ${spring.application.name}
     export:
       defaults:
         enabled: true
+  tracing:
+    sampling:
+      probability: 1.0
 
 logging:
   level:
